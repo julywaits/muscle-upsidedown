@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Muscle Matrix | The Upside Down</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#E7222E">
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@900&family=VT323&family=Permanent+Marker&display=swap');
+      
+      :root {
+        --st-red: #E7222E;
+        --void-black: #05070a;
+        --haze-blue: #0f141a;
+      }
+
+      body {
+        background: radial-gradient(circle at top, var(--haze-blue) 0%, var(--void-black) 100%);
+        color: #f0f0f0;
+        font-family: 'VT323', monospace;
+        overflow-x: hidden;
+        min-height: 100vh;
+      }
+
+      /* 颠倒世界颗粒感 */
+      body::after {
+        content: "";
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
+        opacity: 0.1;
+        pointer-events: none;
+        z-index: 99;
+      }
+
+      /* 字母灯墙背景 */
+      .alphabet-wall {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        opacity: 0.2;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 3rem;
+        padding-top: 20px;
+      }
+
+      .alphabet-row {
+        display: flex;
+        gap: 1.8rem;
+        font-family: 'Permanent Marker', cursive;
+        font-size: 2.8rem;
+        color: #fff;
+        position: relative;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+      }
+
+      /* 电线样式 */
+      .wire {
+        position: absolute;
+        top: 15px;
+        left: -150px;
+        right: -150px;
+        height: 2px;
+        background: rgba(255,255,255,0.15);
+        z-index: -1;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+      }
+
+      /* 灯泡 */
+      .light-bulb {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 10px;
+        height: 14px;
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+        filter: blur(0.5px);
+        animation: light-flicker var(--d) infinite alternate;
+      }
+
+      @keyframes light-flicker {
+        0%, 100% { opacity: 0.2; transform: translateX(-50%) scale(0.9); }
+        50% { 
+          opacity: 1; 
+          transform: translateX(-50%) scale(1.1); 
+          box-shadow: 0 0 15px var(--color), 0 0 30px var(--color); 
+        }
+      }
+
+      @keyframes st-flicker {
+        0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% { opacity: 1; }
+        20%, 21.999%, 63%, 63.999%, 65%, 69.999% { opacity: 0.4; }
+      }
+
+      .flicker-text {
+        animation: st-flicker 4s infinite;
+        text-shadow: 0 0 10px var(--st-red);
+      }
+
+      .pixel-active {
+        background-color: var(--st-red);
+        box-shadow: 0 0 12px var(--st-red), 0 0 20px rgba(231, 34, 46, 0.4);
+      }
+
+      .pixel-inactive {
+        background-color: rgba(255, 255, 255, 0.03);
+      }
+
+      .st-card {
+        background: rgba(10, 10, 10, 0.9);
+        border: 1px solid rgba(231, 34, 46, 0.2);
+        box-shadow: inset 0 0 20px rgba(0,0,0,1);
+        backdrop-filter: blur(4px);
+      }
+
+      .st-title {
+        font-family: 'Crimson Pro', serif;
+        text-transform: uppercase;
+        letter-spacing: -1px;
+        color: var(--st-red);
+      }
+
+      /* 全局闪光效果 (打卡时触发) */
+      .flash-active::before {
+        content: "";
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: white;
+        z-index: 1000;
+        animation: global-flash 0.6s ease-out forwards;
+        pointer-events: none;
+      }
+
+      @keyframes global-flash {
+        0% { opacity: 0; }
+        20% { opacity: 0.7; }
+        100% { opacity: 0; }
+      }
+      
+      ::-webkit-scrollbar { width: 0px; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body id="body-main">
+    <div id="root"></div>
+    <script type="module" src="index.tsx"></script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
