@@ -6,8 +6,7 @@ import LogForm from './components/LogForm';
 import Stats from './components/Stats';
 import History from './components/History';
 import Settings from './components/Settings';
-
-const STORAGE_KEY = 'muscle_matrix_v1';
+import { saveToSupabase, loadFromSupabase, getDeviceId } from './src/utils/supabase';
 
 const INITIAL_DATA: UserData = {
   startDate: new Date().toISOString(),
@@ -90,17 +89,44 @@ const UpsideDownLogo = () => (
 );
 
 const App: React.FC = () => {
-  const [data, setData] = useState<UserData>(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : INITIAL_DATA;
-  });
-
+  const [data, setData] = useState<UserData>(INITIAL_DATA);
+  const [isLoading, setIsLoading] = useState(true);
+  const [syncStatus, setSyncStatus] = useState<'syncing' | 'synced' | 'offline'>('syncing');
   const [floaters, setFloaters] = useState<{id: number, text: string, x: number, y: number}[]>([]);
   const [isFlashing, setIsFlashing] = useState(false);
 
+  // 初始化时从 Supabase 加载数据
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
+    async function initData() {
+      setSyncStatus('syncing');
+      const cloudData = await loadFromSupabase();
+      
+      if (cloudData) {
+        setData(cloudData);
+        setSyncStatus('synced');
+      } else {
+        setData(INITIAL_DATA);
+        await saveToSupabase(INITIAL_DATA);
+        setSyncStatus('synced');
+      }
+      
+      setIsLoading(false);
+    }
+    
+    initData();
+  }, []);
+
+  // 数据变化时保存到 Supabase
+  useEffect(() => {
+    if (!isLoading) {
+      async function syncData() {
+        setSyncStatus('syncing');
+        const success = await saveToSupabase(data);
+        setSyncStatus(success ? 'synced' : 'offline');
+      }
+      syncData();
+    }
+  }, [data, isLoading]);
 
   const daysPassed = useMemo(() => {
     const start = new Date(data.startDate);
@@ -114,7 +140,6 @@ const App: React.FC = () => {
     const today = new Date().toISOString().split('T')[0];
     if (data.history.some(log => log.date === today)) return;
 
-    // 触发全局电力闪烁
     setIsFlashing(true);
     setTimeout(() => setIsFlashing(false), 600);
 
@@ -147,8 +172,32 @@ const App: React.FC = () => {
 
   const todayCompleted = data.history.some(log => log.date === new Date().toISOString().split('T')[0]);
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-red-600 text-xl font-bold animate-pulse flicker-text">
+          INITIALIZING HAWKINS PROTOCOL...
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen relative overflow-x-hidden ${isFlashing ? 'flash-active' : ''}`}>
+      {/* 同步状态指示器 */}
+      <div className="fixed top-4 right-4 z-50 bg-black/80 border border-red-900/30 px-3 py-2 rounded text-xs flex items-center gap-2">
+        <div className={`w-2 h-2 rounded-full ${
+          syncStatus === 'synced' ? 'bg-green-500 shadow-[0_0_8px_#4CAF50]' : 
+          syncStatus === 'syncing' ? 'bg-yellow-500 animate-pulse' : 
+          'bg-red-500'
+        }`} />
+        <span className="text-gray-400 uppercase tracking-wider">
+          {syncStatus === 'synced' ? 'SYNCED' : 
+           syncStatus === 'syncing' ? 'SYNCING...' : 
+           'OFFLINE'}
+        </span>
+      </div>
+
       {/* 字母灯背景 */}
       <AlphabetWall />
       
@@ -168,8 +217,29 @@ const App: React.FC = () => {
         <Settings 
           settings={data.settings} 
           onUpdate={(w, a) => setData(p => ({...p, settings: {weight:w, age:a}}))} 
-          onReset={() => window.confirm("☢ WARNING: ERASE ALL BIOMETRIC DATA?") && setData(INITIAL_DATA)} 
+          onReset={() => {
+            if (window.confirm("☢ WARNING: ERASE ALL BIOMETRIC DATA?")) {
+              setData(INITIAL_DATA);
+            }
+          }}
         />
+
+        {/* 设备同步码 */}
+        <div className="st-card p-4 border border-red-900/20">
+          <div className="text-[10px] text-gray-600 mb-2 uppercase tracking-widest">Device_Sync_Code:</div>
+          <div className="text-red-600 font-mono text-xs break-all mb-3 bg-black/50 p-2 border border-red-900/30">
+            {getDeviceId()}
+          </div>
+          <button 
+            onClick={() => {
+              navigator.clipboard.writeText(getDeviceId());
+              alert('Sync code copied to clipboard!');
+            }}
+            className="text-[10px] text-red-900 hover:text-red-600 uppercase tracking-widest font-bold"
+          >
+            ⚡ COPY_SYNC_CODE
+          </button>
+        </div>
 
         {/* 底部经典 Logo */}
         <UpsideDownLogo />
