@@ -23,6 +23,8 @@ export async function saveToSupabase(data: any): Promise<boolean> {
         device_id: deviceId,
         data: data,
         updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'device_id'
       });
 
     if (error) {
@@ -34,7 +36,7 @@ export async function saveToSupabase(data: any): Promise<boolean> {
     localStorage.setItem('muscle_matrix_backup', JSON.stringify(data));
     return true;
   } catch (err) {
-    console.error('错误:', err);
+    console.error('Supabase 错误:', err);
     localStorage.setItem('muscle_matrix_backup', JSON.stringify(data));
     return false;
   }
@@ -57,7 +59,7 @@ export async function loadFromSupabase(): Promise<any | null> {
 
     return data ? data.data : null;
   } catch (err) {
-    console.error('错误:', err);
+    console.error('Supabase 错误:', err);
     const backup = localStorage.getItem('muscle_matrix_backup');
     return backup ? JSON.parse(backup) : null;
   }
